@@ -1,0 +1,59 @@
+# Vision rules for SOP-PRD-SD-002 (Filling Spray Dryer), rev 01.
+# Class names must match training/dataset.yaml.
+sop: SOP-PRD-SD-002
+classes: [person, mask, hairnet, overcoat, glove_hand, bare_hand, open_carton, carton, pallet, door_open]
+
+# Polygons in normalised image coordinates (0..1). THESE ARE PLACEHOLDERS:
+# redraw them on a still from the real camera before use.
+zones:
+  hygiene:           [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+  filling:           [[0.35, 0.2], [0.65, 0.2], [0.65, 0.8], [0.35, 0.8]]
+  carton_forming:    [[0.0, 0.2], [0.3, 0.2], [0.3, 0.8], [0.0, 0.8]]
+  pallet_fg:         [[0.7, 0.5], [1.0, 0.5], [1.0, 1.0], [0.7, 1.0]]
+  pallet_quarantine: [[0.7, 0.0], [1.0, 0.0], [1.0, 0.45], [0.7, 0.45]]
+
+clear_after_s: 1.0   # a condition must be absent this long before it re-arms
+
+rules:
+  - id: PPE
+    type: required_ppe
+    sop_ref: "1, A - APD High Hygiene"
+    zone: hygiene
+    items: [mask, hairnet, overcoat]
+    min_duration_s: 3
+
+  - id: DOOR_OPEN
+    type: forbidden_class
+    sop_ref: "1, A - Pintu tertutup rapat"
+    classes: [door_open]
+    min_duration_s: 5
+
+  - id: GLOVES_REQUIRED
+    type: forbidden_class
+    sop_ref: "1, A - Wajib sarung tangan"
+    classes: [bare_hand]
+    zones: [filling]
+    min_duration_s: 2
+
+  - id: GLOVES_MUST_BE_OFF
+    type: forbidden_class
+    sop_ref: "1, E - Lepas sarung tangan saat pindah pallet / membuat karton"
+    classes: [glove_hand]
+    zones: [pallet_fg, pallet_quarantine, carton_forming]
+    min_duration_s: 2
+
+  - id: HAND_IN_BOX
+    type: hand_in_container
+    sop_ref: "B - Tangan dilarang masuk box"
+    hands: [glove_hand, bare_hand]
+    container: open_carton
+    shrink: 0.2          # ignore hands on the rim (folding the liner over the edge)
+    min_duration_s: 0.5
+
+  - id: REJECT_NOT_QUARANTINED
+    type: event_requires_zone_entry
+    sop_ref: "C, E - Detect metal / overweight / FM -> Pallet Karantina"
+    events: [metal_detect, overweight, foreign_matter, damaged_carton]
+    class: carton
+    zone: pallet_quarantine
+    timeout_s: 120

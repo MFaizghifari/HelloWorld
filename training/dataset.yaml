@@ -1,0 +1,17 @@
+# Ultralytics dataset definition. Put labelled frames from the filling room here:
+#   datasets/filling/images/{train,val}/*.jpg
+#   datasets/filling/labels/{train,val}/*.txt   (YOLO format)
+path: datasets/filling
+train: images/train
+val: images/val
+names:
+  0: person
+  1: mask
+  2: hairnet
+  3: overcoat
+  4: glove_hand
+  5: bare_hand
+  6: open_carton
+  7: carton
+  8: pallet
+  9: door_open
