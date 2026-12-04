@@ -3,8 +3,9 @@
     python -m sop_vision.run_video --weights best.pt --source line.mp4 \
         --events events.jsonl --out violations.jsonl
 
---events is optional: JSONL of {"t": seconds, "type": "metal_detect"} coming
-from the metal detector / checkweigher / MES.
+--events is optional: JSONL coming from the metal detector / checkweigher / MES:
+    {"t": 12.0, "type": "metal_detect"}   reject signal
+    {"t": 0.0, "phase": "C"}              SOP stage change
 """
 import argparse
 import json
@@ -38,7 +39,7 @@ def main():
     if not cap.isOpened():
         raise SystemExit(f"cannot open {args.source}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    frame_idx, n = 0, 0
+    frame_idx, n, phase = 0, 0, None
     with open(args.out, "w") as out:
         while True:
             ok, frame = cap.read()
@@ -57,8 +58,11 @@ def main():
                 ))
             due = []
             while events and events[0]["t"] <= t:
-                due.append(events.pop(0)["type"])
-            for v in engine.update(t, dets, due):
+                e = events.pop(0)
+                phase = e.get("phase", phase)
+                if "type" in e:
+                    due.append(e["type"])
+            for v in engine.update(t, dets, due, phase):
                 out.write(json.dumps(asdict(v)) + "\n")
                 out.flush()
                 n += 1

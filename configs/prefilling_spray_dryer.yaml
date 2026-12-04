@@ -1,0 +1,35 @@
+# Vision rules for SOP-PRD-SD-001 (Prefilling Spray Dryer), rev 01.
+# Stages: A Rangkai Vibro, B Line Clearance, C Line Cleaning, D Drying & Rangkai Silo.
+# The camera cannot tell which stage is running; pass it in as `phase`
+# (from MES or the operator). Same camera and classes as the filling config.
+sop: SOP-PRD-SD-001
+classes: [person, no_mask, no_hairnet, no_overcoat, glove_hand, bare_hand, open_carton, carton, pallet, door_open]
+
+zones:
+  room: [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+
+clear_after_s: 1.0
+
+rules:
+  - id: PPE_MEDIUM
+    type: forbidden_class
+    sop_ref: "1 - APD Medium (hairnet, masker)"
+    classes: [no_mask, no_hairnet]
+    zones: [room]
+    min_duration_s: 3
+
+  - id: PPE_HIGH
+    type: forbidden_class
+    sop_ref: "1, D - APD High (overcoat)"
+    phases: [D]
+    classes: [no_overcoat]
+    zones: [room]
+    min_duration_s: 3
+
+  - id: LINE_NOT_CLEARED
+    type: forbidden_class
+    sop_ref: "B - Keluarkan produk FG dari ruang filling"
+    phases: [C]            # cartons come back in stage D (Setup Akhir)
+    classes: [carton, open_carton]
+    zones: [room]
+    min_duration_s: 10

@@ -6,9 +6,9 @@ train: images/train
 val: images/val
 names:
   0: person
-  1: mask
-  2: hairnet
-  3: overcoat
+  1: no_mask       # face visible, no mask
+  2: no_hairnet    # head visible, no hairnet
+  3: no_overcoat   # person not wearing the white overcoat
   4: glove_hand
   5: bare_hand
   6: open_carton

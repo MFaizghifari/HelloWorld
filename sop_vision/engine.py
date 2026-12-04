@@ -20,7 +20,7 @@ class Engine:
             for z in r.get("zones", []) + ([r["zone"]] if "zone" in r else []):
                 if z not in self.zones:
                     raise ValueError(f"rule {r['id']}: unknown zone {z!r}")
-            used = r.get("classes", []) + r.get("items", []) + r.get("hands", [])
+            used = r.get("classes", []) + r.get("hands", [])
             used += [r[k] for k in ("class", "container") if k in r]
             for c in used:
                 if known and c not in known:
@@ -37,11 +37,15 @@ class Engine:
     def in_zone(self, det, zone):
         return point_in_polygon(det.center, self.zones[zone])
 
-    def update(self, t, detections, events=()):
+    def update(self, t, detections, events=(), phase=None):
         """Feed one frame. `events` are external signal names (e.g. from the
-        metal detector / checkweigher) that occurred since the last frame."""
+        metal detector / checkweigher) that occurred since the last frame.
+        `phase` is the current SOP stage (from MES / operator); rules that list
+        `phases` only run during those."""
         out = []
         for rule in self.rules:
+            if "phases" in rule and phase not in rule["phases"]:
+                continue
             kind = rule["type"]
             if kind == "event_requires_zone_entry":
                 out += self._event_rule(rule, t, detections, events)
@@ -64,17 +68,6 @@ class Engine:
             for z in zones:
                 if self.in_zone(d, z):
                     hits[(d.cls, z)] = f"{d.cls} in zone '{z}'"
-        return hits
-
-    def _required_ppe(self, rule, dets):
-        hits = {}
-        people = [d for d in dets if d.cls == "person" and self.in_zone(d, rule["zone"])]
-        for i, p in enumerate(people):
-            worn = {d.cls for d in dets if d.cls in rule["items"] and point_in_box(d.center, p.box)}
-            missing = [item for item in rule["items"] if item not in worn]
-            if missing:
-                key = p.track_id if p.track_id is not None else f"untracked-{i}"
-                hits[key] = f"person {key} missing {', '.join(missing)}"
         return hits
 
     def _hand_in_container(self, rule, dets):
