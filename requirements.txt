@@ -2,3 +2,4 @@ pyyaml>=6
 # Needed only for running on video / training (the rule engine itself is pure Python):
 ultralytics>=8.3
 opencv-python-headless>=4.8
+lap>=0.5.12          # tracker dependency of ultralytics
