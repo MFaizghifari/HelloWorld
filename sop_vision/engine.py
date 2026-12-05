@@ -12,6 +12,7 @@ from .types import Violation
 
 class Engine:
     def __init__(self, config):
+        self.sop = config.get("sop", "")
         self.zones = config.get("zones", {})
         self.rules = config["rules"]
         self.clear_after_s = config.get("clear_after_s", 1.0)
@@ -33,6 +34,10 @@ class Engine:
     def from_yaml(cls, path):
         with open(path) as f:
             return cls(yaml.safe_load(f))
+
+    def pending(self):
+        """Rule ids whose condition is true right now (fired or still debouncing)."""
+        return {rid for rid, _ in self._active} | {p[0] for p in self._pending}
 
     def in_zone(self, det, zone):
         return point_in_polygon(det.center, self.zones[zone])

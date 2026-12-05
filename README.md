@@ -76,6 +76,25 @@ python -m sop_vision.run_video --weights runs/detect/train/weights/best.pt \
     --source rtsp://camera/stream --events events.jsonl
 ```
 
+## PoC visual stream
+
+`sop_vision/stream.py` shows the video with zones, tracked people and a live rule
+panel. It works with a file, a webcam index or an RTSP address.
+
+```bash
+# live view in a browser at http://localhost:8080
+python -m sop_vision.stream --weights yolo11s.pt --source rtsp://camera/stream --glove-heuristic
+
+# annotated file instead
+python -m sop_vision.stream --weights yolo11s.pt --source clip.mp4 --glove-heuristic --save out.mp4
+```
+
+Until a detector is trained on site footage, the PoC runs on the general-purpose
+`yolo11s.pt` weights, which only know `person`. `--glove-heuristic` adds a
+colour-based stand-in that reports blue blobs on a person as `glove_hand`. It is
+there to demonstrate the pipeline, not to be relied on. Rules whose classes
+no detector provides yet are shown grey as "no detector yet".
+
 Before the first run:
 
 - Label frames with the 10 classes in `training/dataset.yaml`.
